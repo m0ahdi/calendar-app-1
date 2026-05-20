@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Admin {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String
+  password  String
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  phone     String?
+  password  String
+  createdAt DateTime @default(now())
+  usedCode  SubscriptionCode?
+  subscriptions Subscription[]
+  videoSlots    VideoSlot[]
+}
+
+model SubscriptionCode {
+  id           Int      @id @default(autoincrement())
+  code         String   @unique
+  maxVideos    Int      @default(25)
+  durationDays Int      @default(40)
+  isUsed       Boolean  @default(false)
+  usedByUserId Int?     @unique
+  usedAt       DateTime?
+  createdAt    DateTime @default(now())
+  user         User?    @relation(fields: [usedByUserId], references: [id])
+}
+
+model Subscription {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  startDate  DateTime
+  endDate    DateTime
+  maxVideos  Int      @default(25)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+  videoSlots VideoSlot[]
+}
+
+model VideoSlot {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  subscriptionId Int
+  date           DateTime
+  status         String   @default("pending")
+  notes          String?
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id])
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+
+  @@unique([userId, date])
+}
